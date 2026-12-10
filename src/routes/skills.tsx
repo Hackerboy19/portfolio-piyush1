@@ -1,68 +1,53 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useReveal } from "@/hooks/use-reveal";
 import { SectionHeader } from "@/components/site/SectionHeader";
-import { siteConfig } from "@/config/site";
+import { defaultSiteContent } from "@/config/site-content";
+import { getPublicContent } from "@/lib/site-content.functions";
 import { SkillBar } from "@/components/skills/SkillBar";
 import { StackBadges } from "@/components/skills/StackBadges";
-import type { Skill } from "@/types";
 
 export const Route = createFileRoute("/skills")({
-  head: () => ({
-    meta: [
-      { title: "Skills — Piyush" },
-      { name: "description", content: "Piyush's tech stack and core skills: React, TypeScript, design systems, motion, and more." },
-      { property: "og:title", content: "Skills — Piyush" },
-      { property: "og:description", content: "Piyush's tech stack and core skills: React, TypeScript, design systems, motion, and more." },
-      { property: "og:url", content: `${siteConfig.url}/skills` },
-    ],
-    links: [{ rel: "canonical", href: `${siteConfig.url}/skills` }],
-  }),
+  loader: () => getPublicContent(),
+  head: ({ loaderData }) => {
+    const skills = loaderData?.skills ?? defaultSiteContent.skills;
+    const settings = loaderData?.site_settings ?? defaultSiteContent.site_settings;
+    const url = `${settings.url}/skills`;
+    return {
+      meta: [
+        { title: skills.seo.title },
+        { name: "description", content: skills.seo.description },
+        { property: "og:type", content: "website" },
+        { property: "og:title", content: skills.seo.title },
+        { property: "og:description", content: skills.seo.description },
+        { property: "og:url", content: url },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+      links: [{ rel: "canonical", href: url }],
+    };
+  },
   component: SkillsPage,
 });
 
-const SKILLS: Skill[] = [
-  { name: "React & TypeScript", level: 95 },
-  { name: "UI / UX Design", level: 88 },
-  { name: "Tailwind CSS", level: 92 },
-  { name: "Motion & Animation", level: 85 },
-  { name: "Node.js & APIs", level: 78 },
-  { name: "Accessibility", level: 82 },
-];
-
-const STACK = [
-  "React",
-  "TypeScript",
-  "Next.js",
-  "TanStack",
-  "Tailwind",
-  "Figma",
-  "Node.js",
-  "Vite",
-  "Zod",
-  "PostgreSQL",
-  "Supabase",
-  "Vercel",
-] as const;
-
 function SkillsPage() {
+  const { skills } = Route.useLoaderData();
   const ref = useReveal<HTMLDivElement>();
   return (
     <div ref={ref} className="mx-auto max-w-6xl px-4 py-16">
       <SectionHeader
         as="h1"
         eyebrow="Skills"
-        title={<>My <span className="gradient-text">toolkit</span></>}
-        description="The technologies and disciplines I reach for to ship great work."
+        title={<span className="gradient-text">{skills.heading}</span>}
+        description={skills.description}
       />
 
       <div className="grid gap-12 md:grid-cols-2">
         <div className="space-y-6">
-          {SKILLS.map((s) => <SkillBar key={s.name} {...s} />)}
+          {skills.items.map((s) => <SkillBar key={s.name} {...s} />)}
         </div>
 
         <div className="reveal">
           <h3 className="mb-4 text-lg font-semibold">Tech stack</h3>
-          <StackBadges items={STACK} />
+          <StackBadges items={skills.stack} />
         </div>
       </div>
     </div>

@@ -48,10 +48,18 @@ function mapContentRows(
   for (const row of rows) {
     if ((siteContentKeys as readonly string[]).includes(row.content_key)) {
       const key = row.content_key as SiteContentKey;
-      content[key] = mergeSiteContent(key, row.payload as JsonValue);
+      setContent(content, key, row.payload as JsonValue);
     }
   }
   return content;
+}
+
+function setContent<K extends SiteContentKey>(
+  content: SiteContentMap,
+  key: K,
+  payload: JsonValue,
+) {
+  content[key] = mergeSiteContent(key, payload);
 }
 
 async function assertAdmin(supabase: SupabaseClient<Database>, userId: string) {
@@ -63,20 +71,16 @@ async function assertAdmin(supabase: SupabaseClient<Database>, userId: string) {
   if (!isAdmin) throw new Response("This account cannot edit the portfolio.", { status: 403 });
 }
 
-export const getPublicContent = createServerFn({ method: "GET" })
-  .inputValidator((input: unknown) => z.object({ key: contentKeySchema }).parse(input))
-  .handler(async ({ data }) => {
+export const getPublicContent = createServerFn({ method: "GET" }).handler(async () => {
     const url = process.env["SUPABASE_URL"];
     const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
-    if (!url || !key) return defaultSiteContent[data.key];
+    if (!url || !key) return defaultSiteContent;
 
-    const { data: row, error } = await createPublicClient(url, key)
+    const { data: rows, error } = await createPublicClient(url, key)
       .from("site_content")
-      .select("payload")
-      .eq("content_key", data.key)
-      .maybeSingle();
-    if (error || !row) return defaultSiteContent[data.key];
-    return mergeSiteContent(data.key, row.payload as JsonValue);
+      .select("content_key, payload");
+    if (error || !rows) return defaultSiteContent;
+    return mapContentRows(rows);
   });
 
 export const getAdminContent = createServerFn({ method: "GET" })

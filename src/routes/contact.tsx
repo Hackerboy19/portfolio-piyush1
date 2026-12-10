@@ -7,39 +7,43 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { useReveal } from "@/hooks/use-reveal";
 import { SectionHeader } from "@/components/site/SectionHeader";
-import { siteConfig, socialLinksFor } from "@/config/site";
+import { useSiteSettings } from "@/hooks/use-site-settings";
+import { defaultSiteContent } from "@/config/site-content";
+import { getPublicContent } from "@/lib/site-content.functions";
+import { getSocialIcon, socialLinksFor } from "@/lib/social-icons";
 import { submitContactMessage } from "@/server/contact.functions";
 import { CyberDownloadButton } from "@/components/site/CyberDownloadButton";
 
 export const Route = createFileRoute("/contact")({
-  head: () => ({
-    meta: [
-      { title: `Contact — ${siteConfig.name}` },
-      {
-        name: "description",
-        content: `Get in touch with ${siteConfig.shortName} for collaborations, freelance projects, or just to say hi.`,
-      },
-      { property: "og:title", content: `Contact — ${siteConfig.name}` },
-      {
-        property: "og:description",
-        content: `Get in touch with ${siteConfig.shortName} for collaborations, freelance projects, or just to say hi.`,
-      },
-      { property: "og:url", content: `${siteConfig.url}/contact` },
-      { name: "twitter:title", content: `Contact — ${siteConfig.name}` },
-      {
-        name: "twitter:description",
-        content: `Get in touch with ${siteConfig.shortName} for collaborations or freelance work.`,
-      },
-    ],
-    links: [{ rel: "canonical", href: `${siteConfig.url}/contact` }],
-  }),
+  loader: () => getPublicContent(),
+  head: ({ loaderData }) => {
+    const contact = loaderData?.contact ?? defaultSiteContent.contact;
+    const settings = loaderData?.site_settings ?? defaultSiteContent.site_settings;
+    const url = `${settings.url}/contact`;
+    return {
+      meta: [
+        { title: contact.seo.title },
+        { name: "description", content: contact.seo.description },
+        { property: "og:type", content: "website" },
+        { property: "og:title", content: contact.seo.title },
+        { property: "og:description", content: contact.seo.description },
+        { property: "og:url", content: url },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: contact.seo.title },
+        { name: "twitter:description", content: contact.seo.description },
+      ],
+      links: [{ rel: "canonical", href: url }],
+    };
+  },
   component: ContactPage,
 });
 
 function ContactPage() {
+  const { contact } = Route.useLoaderData();
+  const settings = useSiteSettings();
   const ref = useReveal<HTMLDivElement>();
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
-  const links = socialLinksFor("contact");
+  const links = socialLinksFor(settings.socialLinks, "contact");
 
   const schema = z.object({
     name: z.string().trim().min(1, "Name is required").max(100),
@@ -86,9 +90,20 @@ function ContactPage() {
       <SectionHeader
         as="h1"
         eyebrow="Contact"
-        title={<>Let&rsquo;s build something <span className="gradient-text">together</span></>}
-        description="Got a project, idea, or just want to say hi? Drop a message — I read every one."
+        title={<span className="gradient-text">{contact.heading}</span>}
+        description={contact.description}
       />
+
+      <section className="mb-8 grid gap-3 md:grid-cols-3" aria-label="Quick answers before you reach out">
+        {contact.quickAnswers.map(({ question, answer }) => (
+          <details key={question} className="rounded-2xl glass p-4 shadow-soft">
+            <summary className="cursor-pointer font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              {question}
+            </summary>
+            <p className="mt-3 text-sm text-muted-foreground">{answer}</p>
+          </details>
+        ))}
+      </section>
 
       <div className="grid gap-8 md:grid-cols-5">
         {/* Form */}
@@ -158,10 +173,10 @@ function ContactPage() {
             </button>
             <CyberDownloadButton />
             <a
-              href={`https://wa.me/${siteConfig.whatsapp.number}?text=${encodeURIComponent(siteConfig.whatsapp.defaultMessage)}`}
+              href={`https://wa.me/${settings.whatsapp.number}?text=${encodeURIComponent(settings.whatsapp.defaultMessage)}`}
               target="_blank"
               rel="noreferrer"
-              aria-label={`Message ${siteConfig.shortName} on WhatsApp`}
+              aria-label={`Message ${settings.shortName} on WhatsApp`}
               className="group inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-semibold text-white shadow-soft transition-all hover:-translate-y-0.5 hover:bg-[#1ebe57] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               <MessageCircle className="h-4 w-4 transition-transform group-hover:scale-110" />
@@ -177,20 +192,20 @@ function ContactPage() {
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
               <li className="flex items-center gap-2">
                 <Mail className="h-4 w-4 text-primary" />
-                <a href={`mailto:${siteConfig.email}`} className="hover:text-foreground">
-                  {siteConfig.email}
+                <a href={`mailto:${settings.email}`} className="hover:text-foreground">
+                  {settings.email}
                 </a>
               </li>
               <li className="flex items-center gap-2">
                 <Phone className="h-4 w-4 text-primary" />
-                <a href={siteConfig.phoneHref} className="hover:text-foreground">
-                  {siteConfig.phone}
+                <a href={settings.phoneHref} className="hover:text-foreground">
+                  {settings.phone}
                 </a>
               </li>
               <li className="flex items-center gap-2">
                 <MessageCircle className="h-4 w-4 text-primary" />
                 <a
-                  href={`https://wa.me/${siteConfig.whatsapp.number}?text=${encodeURIComponent(siteConfig.whatsapp.defaultMessage)}`}
+                  href={`https://wa.me/${settings.whatsapp.number}?text=${encodeURIComponent(settings.whatsapp.defaultMessage)}`}
                   target="_blank"
                   rel="noreferrer"
                   className="hover:text-foreground"
@@ -199,7 +214,7 @@ function ContactPage() {
                 </a>
               </li>
               <li className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-primary" /> {siteConfig.location}
+                <MapPin className="h-4 w-4 text-primary" /> {settings.location}
               </li>
             </ul>
           </div>
@@ -207,18 +222,21 @@ function ContactPage() {
           <div className="rounded-2xl glass p-6 shadow-soft">
             <h3 className="text-base font-semibold">Find me online</h3>
             <div className="mt-3 flex gap-2">
-              {links.map(({ id, href, icon: Icon, label }) => (
-                <a
-                  key={id}
-                  href={href}
-                  aria-label={label}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="grid h-10 w-10 place-items-center rounded-full bg-secondary/70 transition-transform hover:-translate-y-0.5 hover:scale-110"
-                >
-                  <Icon className="h-4 w-4" />
-                </a>
-              ))}
+              {links.map(({ id, href, iconName, label }) => {
+                const Icon = getSocialIcon(iconName);
+                return (
+                  <a
+                    key={id}
+                    href={href}
+                    aria-label={label}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="grid h-10 w-10 place-items-center rounded-full bg-secondary/70 transition-transform hover:-translate-y-0.5 hover:scale-110"
+                  >
+                    <Icon className="h-4 w-4" />
+                  </a>
+                );
+              })}
             </div>
           </div>
         </aside>

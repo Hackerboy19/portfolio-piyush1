@@ -4,31 +4,41 @@ import heroCharacter from "@/assets/hero-character.png";
 import { useTyping } from "@/hooks/use-typing";
 import { useReveal } from "@/hooks/use-reveal";
 import { SectionHeader } from "@/components/site/SectionHeader";
-import { siteConfig, socialLinksFor } from "@/config/site";
+import { useSiteSettings } from "@/hooks/use-site-settings";
+import { defaultSiteContent } from "@/config/site-content";
+import { getPublicContent } from "@/lib/site-content.functions";
+import { getSocialIcon, socialLinksFor } from "@/lib/social-icons";
 import { CyberDownloadButton } from "@/components/site/CyberDownloadButton";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: `${siteConfig.name} — ${siteConfig.role}` },
-      { name: "description", content: siteConfig.description },
-      { property: "og:title", content: `${siteConfig.name} — ${siteConfig.role}` },
-      { property: "og:description", content: siteConfig.description },
-      { property: "og:url", content: siteConfig.url },
-      { name: "twitter:title", content: `${siteConfig.name} — ${siteConfig.role}` },
-      { name: "twitter:description", content: siteConfig.description },
-    ],
-    links: [{ rel: "canonical", href: siteConfig.url }],
-  }),
+  loader: () => getPublicContent(),
+  head: ({ loaderData }) => {
+    const home = loaderData?.home ?? defaultSiteContent.home;
+    const settings = loaderData?.site_settings ?? defaultSiteContent.site_settings;
+    return {
+      meta: [
+        { title: home.seo.title },
+        { name: "description", content: home.seo.description },
+        { property: "og:type", content: "website" },
+        { property: "og:title", content: home.seo.title },
+        { property: "og:description", content: home.seo.description },
+        { property: "og:url", content: settings.url },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: home.seo.title },
+        { name: "twitter:description", content: home.seo.description },
+      ],
+      links: [{ rel: "canonical", href: settings.url }],
+    };
+  },
   component: Index,
 });
 
-const ROLES = ["a Frontend Developer.", "a UI/UX Designer.", "a Creative Coder.", "an Anime Lover."];
-
 function Index() {
-  const typed = useTyping(ROLES);
+  const { home } = Route.useLoaderData();
+  const settings = useSiteSettings();
+  const typed = useTyping(home.roles);
   const ref = useReveal<HTMLDivElement>();
-  const heroLinks = socialLinksFor("hero");
+  const heroLinks = socialLinksFor(settings.socialLinks, "hero");
 
   return (
     <div ref={ref}>
@@ -40,7 +50,7 @@ function Index() {
           </span>
           <h1 className="reveal mt-5 text-4xl font-bold leading-tight sm:text-5xl md:text-6xl">
             Hello, I am{" "}
-            <span className="gradient-text">{siteConfig.shortName}</span>
+            <span className="gradient-text">{settings.shortName}</span>
             <br />
             <span className="text-2xl text-muted-foreground sm:text-3xl md:text-4xl">
               I&rsquo;m{" "}
@@ -52,8 +62,7 @@ function Index() {
             </span>
           </h1>
           <p className="reveal mt-5 max-w-md text-base text-muted-foreground sm:text-lg">
-            I design and build calm, fast, beautifully animated interfaces — blending modern web
-            tech with a soft anime aesthetic.
+            {home.heroDescription}
           </p>
 
           <div className="reveal mt-7 flex flex-wrap gap-3">
@@ -66,10 +75,10 @@ function Index() {
             </Link>
             <CyberDownloadButton />
             <a
-              href={`https://wa.me/${siteConfig.whatsapp.number}?text=${encodeURIComponent(siteConfig.whatsapp.defaultMessage)}`}
+              href={`https://wa.me/${settings.whatsapp.number}?text=${encodeURIComponent(settings.whatsapp.defaultMessage)}`}
               target="_blank"
               rel="noreferrer"
-              aria-label={`Message ${siteConfig.shortName} on WhatsApp`}
+              aria-label={`Message ${settings.shortName} on WhatsApp`}
               className="group inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-semibold text-white shadow-soft transition-all hover:-translate-y-0.5 hover:bg-[#1ebe57] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               <MessageCircle className="h-4 w-4 transition-transform group-hover:scale-110" />
@@ -84,18 +93,21 @@ function Index() {
           </div>
 
           <div className="reveal mt-7 flex items-center gap-3">
-            {heroLinks.map(({ id, href, icon: Icon, label }) => (
-              <a
-                key={id}
-                href={href}
-                aria-label={label}
-                target="_blank"
-                rel="noreferrer"
-                className="grid h-10 w-10 place-items-center rounded-full glass shadow-soft transition-transform hover:-translate-y-0.5 hover:scale-110"
-              >
-                <Icon className="h-4 w-4" />
-              </a>
-            ))}
+            {heroLinks.map(({ id, href, iconName, label }) => {
+              const Icon = getSocialIcon(iconName);
+              return (
+                <a
+                  key={id}
+                  href={href}
+                  aria-label={label}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="grid h-10 w-10 place-items-center rounded-full glass shadow-soft transition-transform hover:-translate-y-0.5 hover:scale-110"
+                >
+                  <Icon className="h-4 w-4" />
+                </a>
+              );
+            })}
           </div>
         </div>
 
@@ -105,7 +117,7 @@ function Index() {
           <div className="relative animate-float overflow-hidden rounded-[2.5rem] glass p-2 shadow-glow">
             <img
               src={heroCharacter}
-              alt={`Anime-style illustration of ${siteConfig.shortName} holding a laptop`}
+              alt={`Anime-style illustration of ${settings.shortName} holding a laptop`}
               width={1024}
               height={1024}
               decoding="async"
@@ -126,11 +138,7 @@ function Index() {
           description="A focused toolkit for building delightful product experiences end-to-end."
         />
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {[
-            { title: "Design Systems", desc: "Reusable, accessible component libraries that scale." },
-            { title: "Web Apps", desc: "Snappy, modern React + TypeScript applications." },
-            { title: "Motion & Polish", desc: "Subtle animation that brings interfaces to life." },
-          ].map((c) => (
+          {home.highlights.map((c) => (
             <article
               key={c.title}
               className="reveal group glass rounded-2xl p-6 shadow-soft transition-all hover:-translate-y-1 hover:shadow-glow"

@@ -1,35 +1,48 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Coffee, Gamepad2, Heart, MapPin, Pencil, Sparkles } from "lucide-react";
+import { Heart, MapPin, Sparkles } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useReveal } from "@/hooks/use-reveal";
 import { SectionHeader } from "@/components/site/SectionHeader";
 import heroCharacter from "@/assets/hero-character.png";
-import { siteConfig } from "@/config/site";
+import { CyberDownloadButton } from "@/components/site/CyberDownloadButton";
+import { useSiteSettings } from "@/hooks/use-site-settings";
+import { defaultSiteContent } from "@/config/site-content";
+import { getPublicContent } from "@/lib/site-content.functions";
+import { getSocialIcon } from "@/lib/social-icons";
 
 export const Route = createFileRoute("/about")({
-  head: () => ({
-    meta: [
-      { title: "About — Piyush" },
-      { name: "description", content: "Learn about Piyush: my story, values, and what I love to build on the web." },
-      { property: "og:title", content: "About — Piyush" },
-      { property: "og:description", content: "Learn about Piyush: my story, values, and what I love to build on the web." },
-      { property: "og:url", content: `${siteConfig.url}/about` },
-    ],
-    links: [{ rel: "canonical", href: `${siteConfig.url}/about` }],
-  }),
+  loader: () => getPublicContent(),
+  head: ({ loaderData }) => {
+    const about = loaderData?.about ?? defaultSiteContent.about;
+    const settings = loaderData?.site_settings ?? defaultSiteContent.site_settings;
+    return {
+      meta: [
+        { title: about.seo.title },
+        { name: "description", content: about.seo.description },
+        { property: "og:type", content: "website" },
+        { property: "og:title", content: about.seo.title },
+        { property: "og:description", content: about.seo.description },
+        { property: "og:url", content: `${settings.url}/about` },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+      links: [{ rel: "canonical", href: `${settings.url}/about` }],
+    };
+  },
   component: AboutPage,
 });
 
 function AboutPage() {
+  const { about } = Route.useLoaderData();
+  const settings = useSiteSettings();
   const ref = useReveal<HTMLDivElement>();
   const reduceMotion = useReducedMotion() ?? true;
   return (
     <div ref={ref} className="mx-auto max-w-6xl px-4 py-16">
       <SectionHeader
         as="h1"
-        eyebrow="About"
-        title={<>Hi, I&rsquo;m <span className="gradient-text">Piyush</span></>}
-        description="A creative developer with a soft spot for animation, calm UI, and tiny delightful details."
+        eyebrow={about.eyebrow}
+        title={<span className="gradient-text">{about.heading}</span>}
+        description={about.intro}
       />
 
       <div className="grid items-center gap-10 md:grid-cols-2">
@@ -38,7 +51,7 @@ function AboutPage() {
           <div className="relative overflow-hidden rounded-[2rem] glass p-2 shadow-glow">
             <img
               src={heroCharacter}
-              alt="Illustrated portrait of Piyush"
+              alt={`Illustrated portrait of ${settings.name}`}
               width={1024}
               height={1024}
               loading="lazy"
@@ -50,20 +63,12 @@ function AboutPage() {
         </div>
 
         <div className="reveal space-y-4 text-base text-muted-foreground sm:text-lg">
-          <p>
-            I&rsquo;ve been designing and building on the web for over five years. My favourite
-            kind of problem sits where engineering meets a feeling — making things both fast
-            and quietly joyful to use.
-          </p>
-          <p>
-            Outside of work I draw a little, drink a lot of tea, and play through cosy indie
-            games. I believe small details add up to something magical.
-          </p>
+          {about.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
 
           <ul className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2">
             {[
-              { icon: MapPin, label: "Based in Jaipur" },
-              { icon: Coffee, label: "Tea over coffee" },
+              { icon: MapPin, label: `Based in ${settings.location}` },
+              { icon: Sparkles, label: "Creative developer" },
               { icon: Heart, label: "Animation lover" },
               { icon: Sparkles, label: "Detail obsessed" },
             ].map(({ icon: Icon, label }) => (
@@ -90,11 +95,9 @@ function AboutPage() {
           A little <span className="gradient-text">off the clock</span>
         </h2>
         <div className="mt-5 grid gap-4 sm:grid-cols-3">
-          {[
-            { icon: Pencil, title: "Drawing", detail: "Quick sketches and little visual ideas." },
-            { icon: Coffee, title: "Tea", detail: "A quiet cup between creative sessions." },
-            { icon: Gamepad2, title: "Cosy indie games", detail: "Gentle worlds, thoughtful stories, and small discoveries." },
-          ].map(({ icon: Icon, title, detail }, index) => (
+          {about.hobbies.map(({ iconName, title, detail }, index) => {
+            const Icon = getSocialIcon(iconName);
+            return (
             <motion.article
               key={title}
               initial={reduceMotion ? false : { opacity: 0, y: 18 }}
@@ -110,8 +113,17 @@ function AboutPage() {
               <h3 className="font-semibold">{title}</h3>
               <p className="mt-1.5 text-sm text-muted-foreground">{detail}</p>
             </motion.article>
-          ))}
+            );
+          })}
         </div>
+      </section>
+
+      <section className="mt-8 flex flex-wrap items-center justify-between gap-5 rounded-2xl glass p-6 shadow-soft" aria-labelledby="about-resume-title">
+        <div>
+          <h2 id="about-resume-title" className="font-display text-xl font-semibold">A little more about my work</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Take a look at my resume.</p>
+        </div>
+        <CyberDownloadButton />
       </section>
     </div>
   );

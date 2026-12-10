@@ -341,5 +341,26 @@ export function mergeSiteContent<K extends SiteContentKey>(
 ): SiteContentMap[K] {
   if (incoming === null || incoming === undefined) return defaultSiteContent[key];
   const defaults = defaultSiteContent[key] as unknown as JsonValue;
-  return mergeJson(defaults, incoming) as SiteContentMap[K];
+  return mergeJson(defaults, incoming) as unknown as SiteContentMap[K];
+}
+
+export function toJsonValue(value: unknown): JsonValue {
+  if (value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+    return value;
+  }
+  if (Array.isArray(value)) return value.map(toJsonValue);
+  if (typeof value === "object") {
+    const result: { [key: string]: JsonValue } = {};
+    for (const [key, nestedValue] of Object.entries(value)) {
+      if (nestedValue !== undefined) result[key] = toJsonValue(nestedValue);
+    }
+    return result;
+  }
+  return null;
+}
+
+export function toJsonObject(value: unknown): Record<string, JsonValue> {
+  const json = toJsonValue(value);
+  if (typeof json === "object" && json !== null && !Array.isArray(json)) return json;
+  return {};
 }

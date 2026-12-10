@@ -1,15 +1,17 @@
 import { Link } from "@tanstack/react-router";
-import { siteConfig, socialLinksFor } from "@/config/site";
+import { useSiteSettings } from "@/hooks/use-site-settings";
+import { getSocialIcon, socialLinksFor } from "@/lib/social-icons";
 
 export function Footer() {
-  const links = socialLinksFor("footer");
+  const settings = useSiteSettings();
+  const links = socialLinksFor(settings.socialLinks, "footer");
   return (
     <footer className="mt-24 border-t border-border/60">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 md:grid-cols-3">
         <div>
-          <h3 className="gradient-text text-xl font-bold">{siteConfig.brand}</h3>
+          <h3 className="gradient-text text-xl font-bold">{settings.brand}</h3>
           <p className="mt-2 max-w-xs text-sm text-muted-foreground">
-            Crafting calm, modern interfaces with a touch of magic.
+            {settings.description}
           </p>
         </div>
         <nav className="text-sm" aria-label="Footer">
@@ -26,8 +28,9 @@ export function Footer() {
         <div>
           <h4 className="mb-3 text-sm font-semibold">Find me online</h4>
           <div className="flex gap-2">
-            {links.map(({ id, href, icon: Icon, label }) => (
-              <a
+            {links.map(({ id, href, iconName, label }) => {
+              const Icon = getSocialIcon(iconName);
+              return <a
                 key={id}
                 href={href}
                 aria-label={label}
@@ -36,13 +39,13 @@ export function Footer() {
                 className="grid h-9 w-9 place-items-center rounded-full glass shadow-soft transition-transform hover:scale-110"
               >
                 <Icon className="h-4 w-4" />
-              </a>
-            ))}
+              </a>;
+            })}
           </div>
         </div>
       </div>
       <div className="border-t border-border/60 py-4 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} {siteConfig.brand} — Made with care.
+        © {new Date().getFullYear()} {settings.brand} — Made with care.
       </div>
     </footer>
   );

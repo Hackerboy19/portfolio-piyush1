@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Menu, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ThemeToggle } from "./ThemeToggle";
-import { siteConfig } from "@/config/site";
+import { useSiteSettings } from "@/hooks/use-site-settings";
 
 const links = [
   { to: "/", label: "Home" },
@@ -15,6 +15,7 @@ const links = [
 ] as const;
 
 export function Navbar() {
+  const settings = useSiteSettings();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -51,7 +52,7 @@ export function Navbar() {
             <span className="grid h-8 w-8 place-items-center rounded-xl bg-primary text-primary-foreground shadow-glow">
               <Sparkles className="h-4 w-4" />
             </span>
-            <span className="gradient-text text-lg">{siteConfig.brand}</span>
+            <span className="gradient-text text-lg">{settings.brand}</span>
           </Link>
 
           <ul className="hidden items-center gap-1 md:flex">

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Terminal, Download } from "lucide-react";
-import { siteConfig } from "@/config/site";
+import { useSiteSettings } from "@/hooks/use-site-settings";
 
 interface CyberDownloadButtonProps {
   href?: string;
@@ -11,18 +11,22 @@ interface CyberDownloadButtonProps {
 }
 
 export function CyberDownloadButton({
-  href = siteConfig.resume.url,
-  label = siteConfig.resume.label,
-  filename = siteConfig.resume.filename,
+  href,
+  label,
+  filename,
   className = "",
 }: CyberDownloadButtonProps) {
+  const settings = useSiteSettings();
+  const downloadHref = href ?? settings.resume.url;
+  const downloadLabel = label ?? settings.resume.label;
+  const downloadFilename = filename ?? settings.resume.filename;
   const [downloading, setDownloading] = useState(false);
   const [hovered, setHovered] = useState(false);
   const prefersReducedMotion = useReducedMotion();
 
   // External links open in a new tab; same-origin downloads stay in-page so
   // the browser triggers the file download instead of a blank tab.
-  const isExternal = /^https?:\/\//i.test(href);
+  const isExternal = /^https?:\/\//i.test(downloadHref);
 
   const handleClick = () => {
     setDownloading(true);
@@ -32,9 +36,9 @@ export function CyberDownloadButton({
     // so any analytics layer added later can listen without code changes.
     try {
       const payload = {
-        file_name: filename,
-        file_url: href,
-        link_label: label,
+        file_name: downloadFilename,
+        file_url: downloadHref,
+        link_label: downloadLabel,
         location: typeof window !== "undefined" ? window.location.pathname : "",
       };
 
@@ -44,7 +48,7 @@ export function CyberDownloadButton({
         dataLayer?: unknown[];
       };
 
-      const a = siteConfig.analytics;
+      const a = settings.analytics;
       if (a.gtag) w.gtag?.("event", "resume_download", payload);
       if (a.plausible) w.plausible?.("Resume Download", { props: payload });
       if (a.dataLayer) w.dataLayer?.push({ event: "resume_download", ...payload });
@@ -62,18 +66,18 @@ export function CyberDownloadButton({
     }
   };
 
-  const text = downloading ? "[ Downloading... ]" : label;
+  const text = downloading ? "[ Downloading... ]" : downloadLabel;
 
   return (
     <>
     <motion.a
-      href={href}
+      href={downloadHref}
       {...(isExternal ? { target: "_blank", rel: "noreferrer" } : {})}
-      download={filename}
+      download={downloadFilename}
       aria-label={
         downloading
-          ? `Downloading resume ${filename}`
-          : `${label} — download resume (${filename})`
+          ? `Downloading resume ${downloadFilename}`
+          : `${downloadLabel} — download resume (${downloadFilename})`
       }
       aria-busy={downloading || undefined}
       onClick={handleClick}
@@ -88,7 +92,7 @@ export function CyberDownloadButton({
       }}
       transition={{ duration: prefersReducedMotion ? 0 : 0.25 }}
       data-analytics-event="resume_download"
-      data-analytics-href={href}
+      data-analytics-href={downloadHref}
       className={`group relative inline-flex items-center gap-3 overflow-hidden rounded-md border border-[rgba(0,255,170,0.6)] bg-[#05100c] px-5 py-3 font-mono text-sm font-semibold text-[#7CFFCB] no-underline outline-none focus-visible:ring-2 focus-visible:ring-[#7CFFCB] focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:shadow-[0_0_0_4px_rgba(0,255,170,0.35),0_0_24px_rgba(0,255,170,0.55)] ${className}`}
       style={{ textShadow: "0 0 6px rgba(0,255,170,0.6)" }}
     >

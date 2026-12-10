@@ -3,17 +3,19 @@ import { useMemo, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { useReveal } from "@/hooks/use-reveal";
 import { SectionHeader } from "@/components/site/SectionHeader";
-import { siteConfig } from "@/config/site";
+import { defaultSiteContent } from "@/config/site-content";
+import { getPublicContent } from "@/lib/site-content.functions";
 import { ProjectCard } from "@/components/projects/ProjectCard";
 import { ProjectFilters } from "@/components/projects/ProjectFilters";
-import type { Project } from "@/types";
 
 export const Route = createFileRoute("/projects")({
-  head: () => {
-    const title = `Projects — ${siteConfig.name} | Web, SaaS & Design Work`;
-    const description =
-      "Explore selected projects by Piyush Mishra: e-commerce platforms, AI SaaS products, agency websites, and modern UI/UX concepts built with React and TypeScript.";
-    const url = `${siteConfig.url}/projects`;
+  loader: () => getPublicContent(),
+  head: ({ loaderData }) => {
+    const projects = loaderData?.projects ?? defaultSiteContent.projects;
+    const settings = loaderData?.site_settings ?? defaultSiteContent.site_settings;
+    const title = projects.seo.title;
+    const description = projects.seo.description;
+    const url = `${settings.url}/projects`;
     return {
       meta: [
         { title },
@@ -27,11 +29,11 @@ export const Route = createFileRoute("/projects")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:url", content: url },
-        { property: "og:image", content: siteConfig.ogImage },
+        { property: "og:image", content: settings.ogImage },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: description },
-        { name: "twitter:image", content: siteConfig.ogImage },
+        { name: "twitter:image", content: settings.ogImage },
       ],
       links: [{ rel: "canonical", href: url }],
       scripts: [
@@ -43,8 +45,8 @@ export const Route = createFileRoute("/projects")({
             name: title,
             description,
             url,
-            author: { "@type": "Person", name: siteConfig.name, url: siteConfig.url },
-            hasPart: PROJECTS.map((p) => ({
+            author: { "@type": "Person", name: settings.name, url: settings.url },
+            hasPart: projects.items.map((p) => ({
               "@type": "CreativeWork",
               name: p.title,
               about: p.category,
@@ -59,81 +61,15 @@ export const Route = createFileRoute("/projects")({
   component: ProjectsPage,
 });
 
-const PROJECTS: Project[] = [
-  {
-    title: "Coitonic",
-    desc: "A cutting-edge e-commerce platform tailored for gym enthusiasts, offering high-performance activewear with a seamless UX, secure payments, and a sleek product showcase.",
-    tags: ["E-Commerce", "Payments", "UX"],
-    category: "E-Commerce",
-    gradient: "from-rose-200 via-orange-200 to-amber-200",
-    emoji: "🏋️",
-    live: "https://coitonic.com/",
-  },
-  {
-    title: "Consumable AI",
-    desc: "A robust AI platform that automates SEO/AEO growth, performs target-audience content research, and fixes technical site issues to drive organic marketing success.",
-    tags: ["AI", "SaaS", "SEO"],
-    category: "AI & SaaS",
-    gradient: "from-violet-300 via-fuchsia-200 to-pink-200",
-    emoji: "🤖",
-    live: "https://www.consumableai.com/",
-  },
-  {
-    title: "Fortexatech",
-    desc: "A premium digital agency website showcasing high-impact digital experiences across web development, mobile app engineering, and SEO services.",
-    tags: ["Agency", "Web", "Mobile"],
-    category: "Agency",
-    gradient: "from-sky-200 via-cyan-200 to-emerald-200",
-    emoji: "🏢",
-    live: "https://fortexatech.com/",
-  },
-  {
-    title: "Mahayagya",
-    desc: "A comprehensive digital platform for sacred Vedic events — live streaming of past events, digital donation portals, and a detailed community directory.",
-    tags: ["Streaming", "Donations", "Community"],
-    category: "Spiritual",
-    gradient: "from-amber-200 via-rose-200 to-pink-200",
-    emoji: "🕉️",
-    live: "http://mahayagya.com/",
-  },
-  {
-    title: "Shri Jeen Mata Mandir Trust",
-    desc: "Official portal for the revered Jeen Mata temple in Rajasthan. Integrates room booking, online prasad delivery, live darshan, and aarti participation.",
-    tags: ["Booking", "Live", "Temple"],
-    category: "Spiritual",
-    gradient: "from-pink-200 via-rose-200 to-purple-200",
-    emoji: "🛕",
-    live: "https://shrijeenmata.org/",
-  },
-  {
-    title: "UI/UX Concept Alpha",
-    desc: "A staging environment project demonstrating versatile frontend development skills, responsive design principles, and modern web architecture.",
-    tags: ["Frontend", "Responsive", "Concept"],
-    category: "Concepts",
-    gradient: "from-emerald-200 via-teal-200 to-sky-200",
-    emoji: "🎨",
-    live: "https://lightslategray-llama-254032.hostingersite.com/",
-  },
-  {
-    title: "UI/UX Concept Beta",
-    desc: "A conceptual web application showcasing dynamic layouts, interactive UI components, and seamless staging deployment.",
-    tags: ["UI", "Interactive", "Staging"],
-    category: "Concepts",
-    gradient: "from-indigo-200 via-sky-200 to-cyan-200",
-    emoji: "✨",
-    live: "https://lightslategray-nightingale-732988.hostingersite.com/",
-  },
-];
-
-const FILTERS = ["All", "E-Commerce", "AI & SaaS", "Agency", "Spiritual", "Concepts"] as const;
-
 function ProjectsPage() {
+  const { projects } = Route.useLoaderData();
   const ref = useReveal<HTMLDivElement>();
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
+  const [filter, setFilter] = useState("All");
+  const filters = ["All", ...projects.filters];
 
   const visible = useMemo(
-    () => (filter === "All" ? PROJECTS : PROJECTS.filter((p) => p.category === filter)),
-    [filter],
+    () => (filter === "All" ? projects.items : projects.items.filter((p) => p.category === filter)),
+    [filter, projects.items],
   );
 
   return (
@@ -141,11 +77,11 @@ function ProjectsPage() {
       <SectionHeader
         as="h1"
         eyebrow="Projects"
-        title={<>Selected <span className="gradient-text">work</span></>}
-        description="A small slice of recent things I've designed, built, or shipped."
+        title={<span className="gradient-text">{projects.heading}</span>}
+        description={projects.description}
       />
 
-      <ProjectFilters filters={FILTERS} active={filter} onChange={setFilter} />
+      <ProjectFilters filters={filters} active={filter} onChange={setFilter} />
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <AnimatePresence mode="popLayout">
