@@ -57,10 +57,27 @@ function TestimonialsPage() {
         title={<>Kind <span className="gradient-text">words</span></>}
         description="What people I've worked with say."
       />
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {QUOTES.map((q) => (
-          <TestimonialCard key={q.name} {...q} />
-        ))}
+      <div
+        className="testimonial-marquee mt-8"
+        role="region"
+        aria-label="Client testimonials"
+        tabIndex={0}
+      >
+        <div className="testimonial-track">
+          {[false, true].map((isDuplicate) => (
+            <div
+              key={isDuplicate ? "duplicate-testimonials" : "testimonials"}
+              className="testimonial-group"
+              aria-hidden={isDuplicate}
+            >
+              {QUOTES.map((q) => (
+                <div key={`${isDuplicate ? "copy-" : ""}${q.name}`} className="w-[min(84vw,22rem)] shrink-0">
+                  <TestimonialCard {...q} />
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

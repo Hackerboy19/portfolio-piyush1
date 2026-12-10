@@ -12,6 +12,7 @@ import { ErrorBoundary } from "@/components/site/ErrorBoundary";
 import { NotFoundPage } from "@/components/site/NotFoundPage";
 import { ThemeProvider, themeBootScript } from "@/hooks/use-theme";
 import { Toaster } from "@/components/ui/sonner";
+import { ScrollUtilities } from "@/components/site/ScrollUtilities";
 import { siteConfig } from "@/config/site";
 
 export const Route = createRootRoute({
@@ -140,6 +141,7 @@ function RootComponent() {
     <ThemeProvider>
       <ErrorBoundary>
         <AnimatedBackground />
+        <ScrollUtilities />
         <div className="flex min-h-screen flex-col">
           <Navbar />
           <main id="main" className="flex-1">

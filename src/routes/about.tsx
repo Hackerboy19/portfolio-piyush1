@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Coffee, Heart, MapPin, Sparkles } from "lucide-react";
+import { Coffee, Gamepad2, Heart, MapPin, Pencil, Sparkles } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
 import { useReveal } from "@/hooks/use-reveal";
 import { SectionHeader } from "@/components/site/SectionHeader";
 import heroCharacter from "@/assets/hero-character.png";
@@ -21,6 +22,7 @@ export const Route = createFileRoute("/about")({
 
 function AboutPage() {
   const ref = useReveal<HTMLDivElement>();
+  const reduceMotion = useReducedMotion() ?? true;
   return (
     <div ref={ref} className="mx-auto max-w-6xl px-4 py-16">
       <SectionHeader
@@ -82,6 +84,35 @@ function AboutPage() {
           </div>
         </div>
       </div>
+
+      <section className="mt-16" aria-labelledby="about-hobbies-title">
+        <h2 id="about-hobbies-title" className="font-display text-2xl font-semibold">
+          A little <span className="gradient-text">off the clock</span>
+        </h2>
+        <div className="mt-5 grid gap-4 sm:grid-cols-3">
+          {[
+            { icon: Pencil, title: "Drawing", detail: "Quick sketches and little visual ideas." },
+            { icon: Coffee, title: "Tea", detail: "A quiet cup between creative sessions." },
+            { icon: Gamepad2, title: "Cosy indie games", detail: "Gentle worlds, thoughtful stories, and small discoveries." },
+          ].map(({ icon: Icon, title, detail }, index) => (
+            <motion.article
+              key={title}
+              initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+              whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+              whileHover={reduceMotion ? undefined : { y: -4 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.45, delay: index * 0.08 }}
+              className="rounded-2xl glass p-5 shadow-soft"
+            >
+              <span className="mb-4 grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary">
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <h3 className="font-semibold">{title}</h3>
+              <p className="mt-1.5 text-sm text-muted-foreground">{detail}</p>
+            </motion.article>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
