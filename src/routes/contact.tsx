@@ -11,7 +11,7 @@ import { useSiteSettings } from "@/hooks/use-site-settings";
 import { defaultSiteContent } from "@/config/site-content";
 import { getPublicContent } from "@/lib/site-content.functions";
 import { getSocialIcon, socialLinksFor } from "@/lib/social-icons";
-import { submitContactMessage } from "@/server/contact.functions";
+import { submitContactMessage } from "@/lib/contact.functions";
 import { CyberDownloadButton } from "@/components/site/CyberDownloadButton";
 
 export const Route = createFileRoute("/contact")({
