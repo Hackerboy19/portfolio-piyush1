@@ -1,12 +1,13 @@
-import { createRouter, useRouter } from "@tanstack/react-router";
+import { createRouter, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
+import { lazy } from "react";
 import { routeTree } from "./routeTree.gen";
 import { ErrorPage } from "@/components/site/ErrorPage";
 
-function DefaultErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function DefaultErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   return (
     <ErrorPage
-      error={error}
+      error={error instanceof Error ? error : new Error(String(error))}
       onRetry={() => {
         router.invalidate();
         reset();
@@ -15,13 +16,17 @@ function DefaultErrorComponent({ error, reset }: { error: Error; reset: () => vo
   );
 }
 
+const LazyDefaultErrorComponent = lazy(() =>
+  Promise.resolve({ default: DefaultErrorComponent }),
+);
+
 export const getRouter = () => {
   const router = createRouter({
     routeTree,
     context: {},
     scrollRestoration: true,
     defaultPreloadStaleTime: 0,
-    defaultErrorComponent: DefaultErrorComponent,
+    defaultErrorComponent: LazyDefaultErrorComponent,
   });
 
   return router;
